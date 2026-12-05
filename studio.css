@@ -255,3 +255,25 @@ dialog::backdrop { background: #172c4cb5; backdrop-filter: blur(3px); }
 @media(prefers-reduced-motion:reduce) {
   .globe-toggle:not(.globe-paused) .globe-orbit i { animation: planet-turn 9s steps(71,end) infinite!important; }
 }
+.practice-entry { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:17px 20px; margin-top:18px; border-radius:17px; background:#f1ecfb; border:1px solid #d1c4e7; }
+.practice-entry h3 { color:#402a64; font:550 1.32rem var(--round); }
+.practice-entry p { color:var(--text); }
+.practice-entry .btn { background:#fffdf7; color:#412e65; border-color:#aea0ca; box-shadow:0 3px 0 #c9bddb; }
+.practice-picker, .record-options label, .saved-takes label { display:grid; gap:4px; color:#384b69; font-weight:800; }
+.practice-picker { margin-top:16px; }
+.practice-picker select, studio-recorder select, studio-recorder input { width:100%; min-width:0; min-height:42px; padding:6px 9px; border:1px solid #879fba; border-radius:8px; background:white; color:#263852; font:inherit; }
+studio-recorder { display:block; margin-top:18px; padding-top:14px; border-top:1px solid #cdd9e7; }
+studio-recorder [hidden] { display:none!important; }
+.backup-actions, .saved-takes { display:flex; align-items:center; gap:9px 12px; flex-wrap:wrap; }
+.record-take { font-size:1.02rem; border-color:#a49aba; color:#513967; background:#f5eefc; box-shadow:0 2px 0 #cabbdb; }
+.record-take span { color:#ae3545; }.record-take.recording { background:#9f2835; color:white; border-color:#8c202c; }
+.backup-status { color:#344962; font-size:.95rem; }
+.saved-takes { margin-top:12px; align-items:end; }.saved-takes label { max-width:100%; font-size:.92rem; }
+.saved-takes .btn { min-height:42px; padding:7px 14px; font-size:1.04rem; }
+.take-tools, .record-options { font-size:.92rem; color:#3e5874; }.take-tools { flex-basis:100%; }.record-options { margin-top:8px; }
+.take-tools summary, .record-options summary { cursor:pointer; min-height:36px; padding:6px 0; width:fit-content; }
+.record-options label { margin:8px 0; }.take-tools button { padding:6px 9px; border:1px solid #a2b3c6; border-radius:8px; background:white; color:#253c59; min-height:38px; }
+.confirm-delete { display:flex; gap:7px; flex-wrap:wrap; align-items:center; padding-top:8px; }
+.dialog-body .device-note { margin:12px 0 0; font-size:.9rem; line-height:1.4; }
+.garden-cue { display:grid; align-content:center; justify-items:center; width:100%; height:100%; background:linear-gradient(#d5f6fa,#fff6cf 68%,#d6f2b4); }
+.garden-cue span { font:clamp(3rem,6.5vw,5.5rem)/1.05 system-ui; }.garden-cue span:first-child { transform:translateX(-.32em) rotate(-12deg); }

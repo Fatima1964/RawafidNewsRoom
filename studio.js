@@ -17,9 +17,24 @@ const topics=[
 {title:'Childhood games',pic:'ball',ask:'What did you play when you were little?',follow:['Who played with you?','Where did you play?','How did you play?']},
 {title:'Favorite books',pic:'story',ask:'What story do you love?',follow:['Who is in the story?','Where does the story happen?','What happens next?']},
 {title:'Favorite songs',pic:'song',ask:'What song do you love?',follow:['Who sings it with you?','Where do you sing it?','Will you sing a little?']}];
+const greeting = 'Hello! Welcome to our news.';
+const gardenNews = 'Bees are busy! They visit flowers.';
+const handoff = 'Let’s meet our guest!';
+const voteQuestion = 'Which would you like to do next? Read a story or sing a song?';
+const results = ['It’s a tie!', 'Reading wins!', 'Singing wins!'];
+const goodbye = 'Thanks for joining us at Young Speakers Studio!';
+const practiceGroups = [
+  ['School news', [greeting, ...headlines.map(h => h.line), gardenNews, handoff]],
+  ...topics.map(t => [t.title, [t.ask, ...t.follow]]),
+  ['Audience vote and sign-off', [voteQuestion, ...results, goodbye]],
+  ['Meet the crew', roles.map(r => r.line)]
+];
+const practiceLines = practiceGroups.flatMap(([, lines]) => lines);
+const cueKey = text => text.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const recorder = (line, practice=false) => `<studio-recorder cue="${cueKey(line)}"${practice?' practice':''}></studio-recorder>`;
 const parts=['School news','Guest interview','Audience vote','Sign-off'];
 const partIcons=['mic','chat','bars','wave'];
-const screenPart={headlines:0,headline:0,topics:1,question:1,follows:1,follow:1,vote:2,results:2,signoff:3};
+const screenPart={headlines:0,headline:0,general:0,topics:1,question:1,follows:1,follow:1,vote:2,results:2,signoff:3};
 const screens=['home','countdown',...Object.keys(screenPart)];
 const fresh=()=>({screen:'home',headline:0,topic:0,follow:0,line:0,votes:[0,0],history:[]});
 let s=fresh();
@@ -74,6 +89,7 @@ function home() {
     <section class="crew wrap" id="crew" aria-labelledby="crew-title">
       <div class="crew-heading"><h2 id="crew-title">Choose your studio job</h2><p>Tap a teammate to practice.</p></div>
       <div class="crew-grid">${crewCards}</div>
+      <div class="practice-entry"><div><h3>Before the show</h3><p>Listen to a line and save your voice for the open house.</p></div>${btn('practice','Practice &amp; record','btn light','mic')}</div>
     </section>
   </div>`;
 }
@@ -93,28 +109,29 @@ function choices(entries,action){
 return `<div class="choice-grid">${entries.map((c,i)=>`<button class="picture-choice color-${i}" data-action="${action}" data-value="${i}"><span class="choice-art ${c.pic==='studio'?'photo':''}">${img(c.pic)}</span><strong>${c.title}</strong></button>`).join('')}</div>`;
 }
 function formQuestion(title,sub,content){return `<div class="choose-head"><h1>${title}</h1><p>${sub}</p></div>${content}`;}
-function cue(pic,text,next,action,person,extra=''){
+function cue(pic,text,next,action,person,extra='',segment=''){
 speechLabel=text;
-return `<div class="prompt"><div class="prompt-art ${pic==='studio'?'photo':''}">${img(pic)}</div><div class="prompt-text"><span class="speaker-label">${icon('mic')} ${person} says</span><h1>“${text}”</h1><div class="cue-actions">${sayBtn()}${btn(action,next,'btn primary')}</div>${extra}</div></div>`;
+return `<div class="prompt"><div class="prompt-art ${pic==='studio'?'photo':''}">${pic==='garden'?'<div class="garden-cue" role="img" aria-label="A bee visiting flowers"><span aria-hidden="true">🐝</span><span aria-hidden="true">🌷 🌼</span></div>':img(pic)}</div><div class="prompt-text"><span class="speaker-label">${icon('mic')} ${segment?segment+' · ':''}${person} says</span><h1>“${text}”</h1><div class="cue-actions">${sayBtn()}${btn(action,next,'btn primary')}</div>${extra}${recorder(text)}</div></div>`;
 }
 function voteScreen(){
-speechLabel='Which would you like to do next? Read a story or sing a song?';
+speechLabel=voteQuestion;
 const total=s.votes[0]+s.votes[1];
-return `<div class="choose-head"><span class="speaker-label">${icon('crew')} Audience vote</span><h1>Read a story or sing a song?</h1><p>Each guest taps one picture.</p></div><div class="poll">${['Read a story','Sing a song'].map((name,i)=>`<button class="vote-choice color-${i}" data-action="vote" data-value="${i}" aria-label="Vote for ${name.toLowerCase()}"><span class="vote-pic">${img(i?'song':'story')}</span><span class="vote-detail"><strong>${name}</strong><span class="vote-number">${s.votes[i]} ${s.votes[i]===1?'vote':'votes'}</span><span class="track"><i style="width:${total?100*s.votes[i]/total:0}%"></i></span></span></button>`).join('')}</div><div class="poll-end">${sayBtn()}<button data-action="results" class="btn primary" ${total?'':'disabled'}>Show results</button></div>`;
+return `<div class="choose-head"><span class="speaker-label">${icon('crew')} Audience vote</span><h1>Read a story or sing a song?</h1><p>Each guest taps one picture.</p></div><div class="poll">${['Read a story','Sing a song'].map((name,i)=>`<button class="vote-choice color-${i}" data-action="vote" data-value="${i}" aria-label="Vote for ${name.toLowerCase()}"><span class="vote-pic">${img(i?'song':'story')}</span><span class="vote-detail"><strong>${name}</strong><span class="vote-number">${s.votes[i]} ${s.votes[i]===1?'vote':'votes'}</span><span class="track"><i style="width:${total?100*s.votes[i]/total:0}%"></i></span></span></button>`).join('')}</div><div class="poll-end">${sayBtn()}<button data-action="results" class="btn primary" ${total?'':'disabled'}>Show results</button></div>${recorder(voteQuestion)}`;
 }
 function frame(){
 const t=topics[s.topic], h=headlines[s.headline];
 let content='';
 switch(s.screen){
 case 'headlines':content=formQuestion('Pick a headline','Presenter, tap the news you want to share.',choices(headlines,'headline'));break;
-case 'headline':content=cue(h.pic,['Hello! Welcome to our news.',h.line,'Let’s meet our guest!'][s.line],s.line===2?'Meet our guest':'Next line','next-line','News presenter',h.pic==='weather'?`<div class="forecast-in-cue">${weatherLink()}</div>`:'');break;
+case 'headline':content=cue(h.pic,[greeting,h.line,handoff][s.line],s.line===2?'Meet our guest':s.line===1?'Garden news':'Next line','next-line','News presenter',h.pic==='weather'?`<div class="forecast-in-cue">${weatherLink()}</div>`:'');break;
+case 'general':content=cue('garden',gardenNews,'Next line','handoff','News presenter','','Garden news');break;
 case 'topics':content=formQuestion('Pick an interview card','Invite your guest to choose a picture.',choices(topics,'topic'));break;
 case 'question':content=cue(t.pic,t.ask,'Guest has answered','follows','Guest reporter');break;
 case 'follows':content=formQuestion('What did you hear?','Pick a question to ask about your guest’s answer.',`<div class="follow-grid">${['Who?','Where?','Tell me more'].map((name,i)=>`<button class="follow-choice color-${i}" data-action="follow" data-value="${i}">${icon(['crew','pin','chat'][i])}<strong>${name}</strong><span>${t.follow[i]}</span></button>`).join('')}</div>`);break;
 case 'follow':content=cue(t.pic,t.follow[s.follow],'Start the vote','to-vote','Guest reporter');break;
 case 'vote':content=voteScreen();break;
-case 'results':{const [a,b]=s.votes;content=cue(a===b?'presenter':a>b?'story':'song',a===b?'It’s a tie!':a>b?'Reading wins!':'Singing wins!','Wrap up','wrap','News presenter');break;}
-case 'signoff':content=cue('studio','Thanks for joining us at Young Speakers Studio!','Next team','reset','Studio team');break;
+case 'results':{const [a,b]=s.votes;content=cue(a===b?'presenter':a>b?'story':'song',results[a===b?0:a>b?1:2],'Wrap up','wrap','News presenter');break;}
+case 'signoff':content=cue('studio',goodbye,'Next team','reset','Studio team');break;
 }
 return `<div class="stage"><div class="wrap stage-inner"><div class="stage-bar"><span class="onair"><i></i> On air</span><span>Young Speakers Studio</span></div>${renderParts()}<section class="stage-panel">${content}</section><div class="stage-bottom">${btn('back','Back','text-btn')}${btn('home','Studio home','text-btn','home')}</div></div></div>`;
 }
@@ -137,9 +154,12 @@ if(speech){speech.onended=null;speech.onerror=null;speech.pause();speech=null;}
 if(spokenButton?.isConnected)spokenButton.innerHTML=icon('speaker')+'<span>Listen</span>';spokenButton=null;
 }
 function speak(text,button){
+const activeRecorder = document.querySelector('studio-recorder[busy]');
+if(activeRecorder){activeRecorder.status.textContent='Stop and save your recording before listening.';return;}
 if(speech&&spokenButton===button){stopVoice();return;}
 stopVoice();
-const key=text.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+document.dispatchEvent(new CustomEvent('studio-audio'));
+const key=cueKey(text);
 const clip=new Audio('assets/voice/'+key+'.mp3?v=2');
 speech=clip;spokenButton=button;button.innerHTML=icon('stop')+'<span>Stop</span>';
 clip.onended=()=>{if(speech===clip)stopVoice();};
@@ -147,9 +167,30 @@ const onFailure=()=>{if(speech===clip){stopVoice();notice('Audio did not play. T
 clip.onerror=onFailure;
 clip.play().catch(onFailure);
 }
-function modal(body){stopVoice();dialogBody.innerHTML=`${btn('close','Close','close-dialog','close')}${body}`;dialog.showModal();}
-function roleModal(id){const r=roles[id];modalLine=r.line;modal(`<div class="role-badge ${r.color}">${img(r.id + '-crew')}</div><h2 id="dialog-title">${r.title}</h2><p>${r.detail}</p><div class="practice"><small>Try saying</small><strong>“${r.line}”</strong></div><div class="modal-acts">${sayBtn()}${btn('close','Got it','btn primary')}</div>`);}
-function guideModal(){modal(`<span class="modal-icon">${icon('book')}</span><h2 id="dialog-title">Studio guide</h2><p>Gather three children and one guest around the screen. Allow about three minutes per team.</p><ol class="guide-list">${['Choose a presenter, a reporter, and a director.','Tap Go on air. The presenter reads the news.','The reporter asks a question, listens, then picks a follow-up.','Let each guest vote once. Announce the result and say goodbye.','Tap Next team, switch jobs, and start again.'].map(x=>`<li>${x}</li>`).join('')}</ol><p class="guide-audio">${icon('speaker')} Tap Listen to hear a speaking cue.</p>${btn('close','Got it','btn primary')}`);}
+document.addEventListener('studio-audio', stopVoice);
+function modal(body){
+  document.querySelectorAll('studio-recorder').forEach(el => {el.finish();el.stopPlayback();});
+  stopVoice();dialogBody.innerHTML=`${btn('close','Close','close-dialog','close')}${body}`;if(!dialog.open)dialog.showModal();}
+function practiceModal(index=0) {
+  const line = practiceLines[index];
+  modalLine = line;
+  let position = 0;
+  const groups = practiceGroups.map(([title,lines]) => `<optgroup label="${title}">${lines.map(text => {
+    const value = position++;
+    return `<option value="${value}"${value===index?' selected':''}>${text}</option>`;
+  }).join('')}</optgroup>`).join('');
+  modal(`<span class="modal-icon">${icon('mic')}</span><h2 id="dialog-title">Practice &amp; record</h2>
+    <label class="practice-picker">Choose a speaking line<select id="practice-line">${groups}</select></label>
+    <div class="practice"><small>Try saying</small><strong>“${line}”</strong></div>
+    <div class="modal-acts">${sayBtn()}${index+1<practiceLines.length?btn('practice-next','Next line','text-btn','',index+1):''}</div>
+    ${recorder(line,true)}
+    <p class="device-note">Takes stay in this browser on this device. Use Download audio to keep a separate copy.</p>`);
+}
+dialog.addEventListener('change',event=>{
+  if(event.target.id==='practice-line'){practiceModal(Number(event.target.value));document.querySelector('#practice-line').focus();}
+});
+function roleModal(id){const r=roles[id];modalLine=r.line;modal(`<div class="role-badge ${r.color}">${img(r.id + '-crew')}</div><h2 id="dialog-title">${r.title}</h2><p>${r.detail}</p><div class="practice"><small>Try saying</small><strong>“${r.line}”</strong></div><div class="modal-acts">${sayBtn()} ${btn('close','Got it','btn primary')}</div>${recorder(r.line,true)}`);}
+function guideModal(){modal(`<span class="modal-icon">${icon('book')}</span><h2 id="dialog-title">Studio guide</h2><p>Gather three children and one guest around the screen. Allow about three minutes per team.</p><ol class="guide-list">${['Choose a presenter, a reporter, and a director.','Tap Go on air. The presenter reads the news.','The reporter asks a question, listens, then picks a follow-up.','Let each guest vote once. Announce the result and say goodbye.','Tap Next team, switch jobs, and start again.'].map(x=>`<li>${x}</li>`).join('')}</ol><p class="guide-audio">${icon('speaker')} Tap Listen to hear a speaking cue.</p><p>Before the event, choose Practice &amp; record and save a take for each line. During the show, tap Play backup on the matching line.</p>${btn('close','Got it','btn primary')}`);}
 function reset(){s=fresh();render();}
 function requestHome(){if(s.screen==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}modal(`<span class="modal-icon">${icon('home')}</span><h2 id="dialog-title">End this broadcast?</h2><p>Your team’s votes will clear for the next group.</p><div class="modal-acts">${btn('close','Keep going','btn light')}${btn('end','End broadcast','btn primary')}</div>`);}
 function syncFull(){const b=document.querySelector('[data-action="fullscreen"]');const active=Boolean(document.fullscreenElement||document.webkitFullscreenElement);b.setAttribute('aria-label',active?'Exit full screen':'Enter full screen');b.title=b.getAttribute('aria-label');b.innerHTML=icon(active?'contract':'expand');}
@@ -165,18 +206,24 @@ case 'globe':
   globePaused=!globePaused;
   syncGlobe(b,globePaused);
   break;
+case 'practice':practiceModal();break;case 'practice-next':practiceModal(n);document.querySelector('#practice-line').focus();break;
 case 'role':roleModal(n);break;
 case 'start':s=fresh();go('countdown',false);break;
 case 'back':{const prev=s.history.pop();if(prev){s.screen=prev.screen;s.line=prev.line;render();}else requestHome();break;}
 case 'headline':s.headline=n;s.line=0;go('headline');break;
-case 'next-line':if(s.line<2){s.history.push({screen:'headline',line:s.line});s.line++;render();}else go('topics');break;
+case 'next-line':
+  if(s.line===0){s.history.push({screen:'headline',line:0});s.line=1;render();}
+  else if(s.line===1)go('general');
+  else go('topics');
+  break;
+case 'handoff':s.history.push({screen:'general',line:s.line});s.line=2;go('headline',false);break;
 case 'topic':s.topic=n;go('question');break;case 'follows':go('follows');break;
 case 'follow':s.follow=n;go('follow');break;case 'to-vote':go('vote');break;
 case 'vote':{stopVoice();s.votes[n]++;save();const panel=main.querySelector('.stage-panel');panel.innerHTML=voteScreen();panel.querySelector(`[data-action="vote"][data-value="${n}"]`).focus({preventScroll:true});notice(`${n?'Singing':'Reading'} has ${s.votes[n]} ${s.votes[n]===1?'vote':'votes'}.`);break;}
 case 'results':if(s.votes.some(Boolean))go('results');break;case 'wrap':go('signoff');break;
 case 'reset':reset();break;case 'say':speak(dialog.open?modalLine:speechLabel,b);break;
 }});
-dialog.addEventListener('close',()=>{stopVoice();modalLine='';});
+dialog.addEventListener('close',()=>{if(!dialog.open){stopVoice();modalLine='';dialogBody.replaceChildren();}});
 dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
 document.addEventListener('fullscreenchange',syncFull);document.addEventListener('webkitfullscreenchange',syncFull);
 document.querySelectorAll('[data-icon]').forEach(el=>{el.innerHTML=icon(el.dataset.icon);});
