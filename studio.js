@@ -5,7 +5,6 @@ const icon=(name)=>`<svg aria-hidden="true" viewBox="0 0 24 24" class="icon" fil
 glyphs.weather='<circle cx="8" cy="9" r="3"/><path d="M8 2v1M2 9h1m1-5 1 1m7-1-1 1m4 16H7a3.5 3.5 0 0 1-.3-7 5 5 0 0 1 9.6-1A4 4 0 1 1 17 21z"/>';
 glyphs.external='<path d="M14 3h7v7m0-7L10 14m0-10H4v16h16v-6"/>';
 const weatherLink=()=>`<a class="weather-link" href="https://rawafidweather.netlify.app" target="_blank" rel="noopener noreferrer" aria-label="Weather forecast, opens in a new tab">${icon('weather')} Weather forecast ${icon('external')}</a>`;
-const soundBars='<span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>';
 const roles=[
 {id:'presenter',title:'News presenter',short:'Share a school headline.',detail:'Look at your audience. Say hello. Pick a picture and share the news.',line:'Hello, everyone! Welcome to our news!',color:'mint'},
 {id:'reporter',title:'Guest reporter',short:'Ask a guest a question.',detail:'Invite a guest to sit with you. Ask a question. Listen and ask about one thing you heard.',line:'Hi! Will you be my guest?',color:'peach'},
@@ -31,6 +30,12 @@ const save=()=>{try{sessionStorage.setItem('ys-studio-broadcast-v1',JSON.stringi
 const img=(id,cls='')=>`<img class="${cls}" src="assets/${id==='studio'?'newsroom':id}.webp" alt="" draggable="false">`;
 const btn=(action,label,cls='btn',ico='',value='')=>`<button class="${cls}" data-action="${action}"${value!==''?` data-value="${value}"`:''}>${ico?icon(ico):''}<span>${label}</span></button>`;
 const sayBtn=()=>btn('say','Listen','btn light','speaker');
+function titleWord(word, className) {
+  const letters = Array.from(word, (letter, index) =>
+    `<span style="--i:${index}">${letter}</span>`).join('');
+  return `<span class="title-word ${className}">${letters}</span>`;
+}
+
 function home() {
   const crewCards = roles.map((role, i) => `
     <button class="crew-card ${role.color}" data-action="role" data-value="${i}">
@@ -39,23 +44,31 @@ function home() {
     </button>`).join('');
 
   return `<div class="home-floor">
-    <section class="television wrap" aria-label="Broadcast studio">
-      <div class="case-screw tl" aria-hidden="true"></div><div class="case-screw tr" aria-hidden="true"></div>
-      <div class="case-screw bl" aria-hidden="true"></div><div class="case-screw br" aria-hidden="true"></div>
-      <div class="screen-rim"><div class="studio-screen">
-        <img src="assets/newsroom.webp" fetchpriority="high" alt="A young reporter interviews a smiling presenter at the news desk.">
-        <div class="screen-caption"><span>Kindergarten open house</span>
-          <h1>Young<br>Speakers<br><em>Studio</em></h1>
-        </div>
-      </div></div>
-      <div class="console" aria-labelledby="console-title">
-        <div class="console-readout"><span class="ready-lamp" aria-hidden="true"></span> Studio ready ${soundBars}</div>
-        <h2 id="console-title">Studio controls</h2>
-        ${btn('start','Go on air','control go','play')}
-        ${btn('crew','Meet the crew','control crew-control','crew')}
-        ${weatherLink()}
-        <div class="speaker-grille" aria-hidden="true"></div>
+    <section class="news-opening" aria-labelledby="show-title">
+      <div class="broadcast-photo">
+        <img src="assets/child-reporters.webp" fetchpriority="high" alt="Two child anchors present the news at a TV desk with a microphone and cue card.">
       </div>
+      <div class="opening-sheet" aria-hidden="true"></div>
+      <div class="opening-layout wrap">
+        <div class="opening-copy">
+          <p class="venue">${icon('pin')} Kindergarten open house</p>
+          <div class="station-ident">
+            <h1 id="show-title" aria-label="Young Speakers Studio">
+              <span class="first-line" aria-hidden="true">${titleWord('Young','word-young')} ${titleWord('Speakers','word-speakers')}</span>
+              <span class="studio-line" aria-hidden="true">${titleWord('Studio','word-studio')}</span>
+            </h1>
+            <button class="globe-toggle" data-action="globe" aria-label="Pause spinning globe" title="Pause spinning globe">
+              <span class="globe-orbit" aria-hidden="true"><i></i></span><span class="globe-switch" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p class="start-prompt">Tap the mic to start your show.</p>
+          <div class="hero-actions">
+            <button class="mic-start" data-action="start" aria-label="Go on air"><img src="assets/handheld-mic.webp" alt=""><span>Go on air!</span>${icon('play')}</button>
+            ${btn('crew','Meet the crew','hero-crew','crew')}
+          </div>
+        </div>
+      </div>
+      <div class="forecast-tag">${weatherLink()}</div>
     </section>
     <div class="rundown wrap" aria-label="Broadcast segments"><strong>${icon('list')} Today's show</strong><div>${parts.map((part, i) => `<span>${icon(partIcons[i])}${part}</span>`).join('')}</div></div>
     <section class="crew wrap" id="crew" aria-labelledby="crew-title">
@@ -64,6 +77,14 @@ function home() {
     </section>
   </div>`;
 }
+function syncGlobe(button, paused) {
+  button.classList.toggle('globe-paused', paused);
+  const label = paused ? 'Spin the globe' : 'Pause spinning globe';
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
+let globePaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function renderParts(){
 const index=screenPart[s.screen];
 return `<ol class="progress">${parts.map((p,i)=>`<li class="${i===index?'active':i<index?'done':''}" ${i===index?'aria-current="step"':''}>${icon(i<index?'check':partIcons[i])}<span>${p}</span></li>`).join('')}</ol>`;
@@ -99,7 +120,10 @@ return `<div class="stage"><div class="wrap stage-inner"><div class="stage-bar">
 }
 function render(focus=true){
 clearInterval(timer);stopVoice();speechLabel='';save();
-if(s.screen==='home')main.innerHTML=home();
+if(s.screen==='home'){
+  main.innerHTML=home();
+  syncGlobe(main.querySelector('.globe-toggle'),globePaused);
+}
 else if(s.screen==='countdown'){
 main.innerHTML=`<section class="countdown"><div class="count-card"><span class="speaker-label">${icon('clap')} Studio director</span><h1>Get ready!</h1><div class="count" aria-live="polite">3</div><p>Eyes on the presenter.</p></div></section>`;
 let n=3;timer=setInterval(()=>{if(dialog.open)return;n--;if(n)main.querySelector('.count').textContent=n;else go('headlines',false);},1000);
@@ -137,6 +161,10 @@ switch(a){
 case 'guide':guideModal();break;case 'fullscreen':full();break;
 case 'close':dialog.close();break;case 'home':requestHome();break;case 'end':dialog.close();reset();break;
 case 'crew':document.getElementById('crew').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});document.querySelector('.crew-card').focus({preventScroll:true});break;
+case 'globe':
+  globePaused=!globePaused;
+  syncGlobe(b,globePaused);
+  break;
 case 'role':roleModal(n);break;
 case 'start':s=fresh();go('countdown',false);break;
 case 'back':{const prev=s.history.pop();if(prev){s.screen=prev.screen;s.line=prev.line;render();}else requestHome();break;}
