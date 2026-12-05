@@ -61,7 +61,7 @@ function home() {
   return `<div class="home-floor">
     <section class="news-opening" aria-labelledby="show-title">
       <div class="broadcast-photo">
-        <img src="assets/child-reporters.webp" fetchpriority="high" alt="Two child anchors present the news at a TV desk with a microphone and cue card.">
+        <img src="assets/desk-team.webp" fetchpriority="high" alt="Two child anchors present the news at a TV desk with a microphone and cue card.">
       </div>
       <div class="opening-sheet" aria-hidden="true"></div>
       <div class="opening-layout wrap">
@@ -101,6 +101,43 @@ function syncGlobe(button, paused) {
 }
 let globePaused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const deskDescriptions = {
+  presenter: 'The child news presenter sits behind the anchor desk with his cue card.',
+  reporter: 'The child reporter holds a microphone toward her guest at the interview desk.',
+  director: 'The studio director wears her headset behind the broadcast control desk.',
+  team: 'Two child anchors sit together behind the newsroom desk.'
+};
+
+function deskRoom(scene, content, {live=false, close=false, back=false} = {}) {
+  const exit = close ? btn('close','Close','desk-tool','close') : btn('home','Studio home','desk-tool','home');
+  const toolbar = `<header class="desk-header">
+    <span class="desk-brand"><img src="assets/studio-tv.svg" width="37" height="37" alt="">Rawafid <b>TV</b></span>
+    ${live ? '<span class="onair"><i></i> On air</span>' : ''}
+    <div class="desk-tools">
+      ${close ? '' : btn('guide','Studio guide','desk-tool desk-guide','book')}
+      <button class="desk-tool square" data-action="fullscreen" type="button" aria-label="Enter full screen" title="Enter full screen">${icon('expand')}</button>
+      ${exit}
+    </div></header>`;
+  return `<div class="desk-room desk-${scene}">
+    ${toolbar}
+    <div class="desk-layout">
+      <div class="desk-set"><img src="assets/desk-${scene}.webp" alt="${deskDescriptions[scene]}" fetchpriority="high"></div>
+      <div class="desk-console"><div class="desk-content">
+        ${live && screenPart[s.screen] !== undefined ? renderParts() : ''}
+        <section class="stage-panel">${content}</section>
+        ${back ? btn('back','Back','desk-back','redo') : ''}
+      </div></div>
+    </div></div>`;
+}
+
+function practiceDesk(line) {
+  const role = roles.find(item => item.line === line);
+  if (role) return role.id;
+  if (topics.some(topic => topic.ask === line || topic.follow.includes(line))) return 'reporter';
+  if (line === goodbye || line === voteQuestion) return 'team';
+  return 'presenter';
+}
+
 function renderParts(){
 const index=screenPart[s.screen];
 return `<ol class="progress">${parts.map((p,i)=>`<li class="${i===index?'active':i<index?'done':''}" ${i===index?'aria-current="step"':''}>${icon(i<index?'check':partIcons[i])}<span>${p}</span></li>`).join('')}</ol>`;
@@ -111,7 +148,14 @@ return `<div class="choice-grid">${entries.map((c,i)=>`<button class="picture-ch
 function formQuestion(title,sub,content){return `<div class="choose-head"><h1>${title}</h1><p>${sub}</p></div>${content}`;}
 function cue(pic,text,next,action,person,extra='',segment=''){
 speechLabel=text;
-return `<div class="prompt"><div class="prompt-art ${pic==='studio'?'photo':''}">${pic==='garden'?'<div class="garden-cue" role="img" aria-label="A bee visiting flowers"><span aria-hidden="true">🐝</span><span aria-hidden="true">🌷 🌼</span></div>':img(pic)}</div><div class="prompt-text"><span class="speaker-label">${icon('mic')} ${segment?segment+' · ':''}${person} says</span><h1>“${text}”</h1><div class="cue-actions">${sayBtn()}${btn(action,next,'btn primary')}</div>${extra}${recorder(text)}</div></div>`;
+const picture = pic==='garden'
+  ? '<span class="garden-cue" role="img" aria-label="A bee visiting flowers"><span aria-hidden="true">🐝</span><span aria-hidden="true">🌷 🌼</span></span>'
+  : img(pic);
+return `<div class="prompt">
+  <div class="cue-heading"><span class="prompt-art ${pic==='studio'?'photo':''}">${picture}</span>
+  <span class="speaker-label">${icon('mic')} ${segment?segment+' · ':''}${person} says</span></div>
+  <h1>“${text}”</h1><div class="cue-actions">${sayBtn()}${btn(action,next,'btn primary')}</div>
+  ${extra}${recorder(text)}</div>`;
 }
 function voteScreen(){
 speechLabel=voteQuestion;
@@ -133,18 +177,22 @@ case 'vote':content=voteScreen();break;
 case 'results':{const [a,b]=s.votes;content=cue(a===b?'presenter':a>b?'story':'song',results[a===b?0:a>b?1:2],'Wrap up','wrap','News presenter');break;}
 case 'signoff':content=cue('studio',goodbye,'Next team','reset','Studio team');break;
 }
-return `<div class="stage"><div class="wrap stage-inner"><div class="stage-bar"><span class="onair"><i></i> On air</span><span>Young Speakers Studio</span></div>${renderParts()}<section class="stage-panel">${content}</section><div class="stage-bottom">${btn('back','Back','text-btn')}${btn('home','Studio home','text-btn','home')}</div></div></div>`;
+const segment = screenPart[s.screen];
+const desk = segment === 1 ? 'reporter' : (s.screen === 'vote' || s.screen === 'signoff') ? 'team' : 'presenter';
+return deskRoom(desk, content, {live:true, back:true});
 }
 function render(focus=true){
 clearInterval(timer);stopVoice();speechLabel='';save();
+document.body.classList.toggle('in-studio', s.screen !== 'home');
 if(s.screen==='home'){
   main.innerHTML=home();
   syncGlobe(main.querySelector('.globe-toggle'),globePaused);
 }
 else if(s.screen==='countdown'){
-main.innerHTML=`<section class="countdown"><div class="count-card"><span class="speaker-label">${icon('clap')} Studio director</span><h1>Get ready!</h1><div class="count" aria-live="polite">3</div><p>Eyes on the presenter.</p></div></section>`;
+main.innerHTML=deskRoom('director', `<div class="count-card"><span class="speaker-label">${icon('clap')} Studio director</span><h1>Get ready!</h1><div class="count" aria-live="polite">3</div><p>Eyes on the presenter.</p></div>`, {live:true});
 let n=3;timer=setInterval(()=>{if(dialog.open)return;n--;if(n)main.querySelector('.count').textContent=n;else go('headlines',false);},1000);
 }else main.innerHTML=frame();
+syncFull();
 if(focus){main.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});}
 }
 function go(screen,remember=true){if(remember)s.history.push({screen:s.screen,line:s.line});s.screen=screen;render();}
@@ -168,9 +216,18 @@ clip.onerror=onFailure;
 clip.play().catch(onFailure);
 }
 document.addEventListener('studio-audio', stopVoice);
-function modal(body){
+function modal(body, scene='team'){
   document.querySelectorAll('studio-recorder').forEach(el => {el.finish();el.stopPlayback();});
-  stopVoice();dialogBody.innerHTML=`${btn('close','Close','close-dialog','close')}${body}`;if(!dialog.open)dialog.showModal();}
+  stopVoice();
+  const opening = !dialog.open;
+  dialogBody.innerHTML = deskRoom(scene, body, {close:true});
+  if (opening) {
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    dialog.querySelector('[data-action="close"]').focus({preventScroll:true});
+  }
+  syncFull();
+}
 function practiceModal(index=0) {
   const line = practiceLines[index];
   modalLine = line;
@@ -184,16 +241,31 @@ function practiceModal(index=0) {
     <div class="practice"><small>Try saying</small><strong>“${line}”</strong></div>
     <div class="modal-acts">${sayBtn()}${index+1<practiceLines.length?btn('practice-next','Next line','text-btn','',index+1):''}</div>
     ${recorder(line,true)}
-    <p class="device-note">Takes stay in this browser on this device. Use Download audio to keep a separate copy.</p>`);
+    <p class="device-note">Takes stay in this browser on this device. Use Download audio to keep a separate copy.</p>`, practiceDesk(line));
 }
 dialog.addEventListener('change',event=>{
   if(event.target.id==='practice-line'){practiceModal(Number(event.target.value));document.querySelector('#practice-line').focus();}
 });
-function roleModal(id){const r=roles[id];modalLine=r.line;modal(`<div class="role-badge ${r.color}">${img(r.id + '-crew')}</div><h2 id="dialog-title">${r.title}</h2><p>${r.detail}</p><div class="practice"><small>Try saying</small><strong>“${r.line}”</strong></div><div class="modal-acts">${sayBtn()} ${btn('close','Got it','btn primary')}</div>${recorder(r.line,true)}`);}
+function roleModal(id){
+  const role=roles[id];
+  modalLine=role.line;
+  modal(`<h2 id="dialog-title">${role.title}</h2><p>${role.detail}</p>
+    <div class="practice"><small>Try saying</small><strong>“${role.line}”</strong></div>
+    <div class="modal-acts">${sayBtn()}${btn('close','Got it','btn primary')}</div>
+    ${recorder(role.line,true)}`, role.id);
+}
 function guideModal(){modal(`<span class="modal-icon">${icon('book')}</span><h2 id="dialog-title">Studio guide</h2><p>Gather three children and one guest around the screen. Allow about three minutes per team.</p><ol class="guide-list">${['Choose a presenter, a reporter, and a director.','Tap Go on air. The presenter reads the news.','The reporter asks a question, listens, then picks a follow-up.','Let each guest vote once. Announce the result and say goodbye.','Tap Next team, switch jobs, and start again.'].map(x=>`<li>${x}</li>`).join('')}</ol><p class="guide-audio">${icon('speaker')} Tap Listen to hear a speaking cue.</p><p>Before the event, choose Practice &amp; record and save a take for each line. During the show, tap Play backup on the matching line.</p>${btn('close','Got it','btn primary')}`);}
 function reset(){s=fresh();render();}
 function requestHome(){if(s.screen==='home'){window.scrollTo({top:0,behavior:'smooth'});return;}modal(`<span class="modal-icon">${icon('home')}</span><h2 id="dialog-title">End this broadcast?</h2><p>Your team’s votes will clear for the next group.</p><div class="modal-acts">${btn('close','Keep going','btn light')}${btn('end','End broadcast','btn primary')}</div>`);}
-function syncFull(){const b=document.querySelector('[data-action="fullscreen"]');const active=Boolean(document.fullscreenElement||document.webkitFullscreenElement);b.setAttribute('aria-label',active?'Exit full screen':'Enter full screen');b.title=b.getAttribute('aria-label');b.innerHTML=icon(active?'contract':'expand');}
+function syncFull(){
+  const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  const label = active ? 'Exit full screen' : 'Enter full screen';
+  document.querySelectorAll('[data-action="fullscreen"]').forEach(button => {
+    button.setAttribute('aria-label',label);
+    button.title=label;
+    button.innerHTML=icon(active?'contract':'expand');
+  });
+}
 async function full(){try{if(document.fullscreenElement||document.webkitFullscreenElement){if(document.exitFullscreen)await document.exitFullscreen();else document.webkitExitFullscreen();}else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else if(document.documentElement.webkitRequestFullscreen)document.documentElement.webkitRequestFullscreen();else notice('Full screen is unavailable in this browser.');}catch{notice('Full screen is unavailable in this window.');}}
 document.addEventListener('click',e=>{
 const b=e.target.closest('[data-action]');if(!b||b.disabled)return;e.preventDefault();
