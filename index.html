@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#15385f">
+  <meta name="description" content="A child-led newsroom for the Rawafid kindergarten open house. Present the news, interview a guest, and lead the audience vote.">
+  <title>Young Speakers Studio | Rawafid Kindergarten</title>
+  <link rel="icon" href="assets/studio-tv.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="studio.css?v=3">
+  <link rel="preload" href="assets/fredoka.woff" as="font" type="font/woff" crossorigin>
+  <script defer src="studio.js?v=3"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to studio</a>
+  <header class="mast">
+    <div class="wrap mast-inner">
+      <a class="brand" href="#home" data-action="home" aria-label="Rawafid TV, studio home"><img src="assets/studio-tv.svg" width="43" height="43" alt=""><span>Rawafid <b>TV</b></span></a>
+      <div class="tools">
+        <button class="util" data-action="guide"><span data-icon="book"></span><span>Studio guide</span></button>
+        <button class="util square" data-action="fullscreen" aria-label="Enter full screen" title="Enter full screen"><span data-icon="expand"></span></button>
+      </div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1"></main>
+  <footer><div class="wrap foot"><span><i class="tiny-mic" data-icon="mic"></i>Young Speakers Studio</span><span>Rawafid Kindergarten</span></div></footer>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-body" id="dialog-body"></div></dialog>
+  <p class="toast" id="message" role="status"></p>
+  <noscript>Please turn on JavaScript to run the studio.</noscript>
+</body>
+</html>
